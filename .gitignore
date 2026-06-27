@@ -1,0 +1,7 @@
+.pio/
+build/
+build_ota/
+release/
+*.elf
+*.map
+*.bin

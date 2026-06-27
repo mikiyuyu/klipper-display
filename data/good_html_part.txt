@@ -1,0 +1,417 @@
+<!DOCTYPE html><html lang="zh"><head><meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+
+<title>Snapmaker U1</title>
+
+<style>
+
+*{margin:0;padding:0;box-sizing:border-box}
+
+body{font-family:-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;min-height:100vh;display:flex;justify-content:center;background:#08080a fixed;-webkit-font-smoothing:antialiased}
+
+.panel{width:100%;max-width:420px;min-height:100vh;background:linear-gradient(180deg,#e8e6e2 0%,#d8d4ce 5%,#c0bab2 14%,#9a948c 24%,#686460 36%,#3a3834 48%,#141416 56%,#08080a 100%);background-attachment:fixed;position:relative;border-radius:16px;overflow:hidden}
+
+.header{position:relative;z-index:5;padding:20px 24px 12px;display:flex;align-items:center;justify-content:space-between}
+
+.header .brand{font-size:16px;font-weight:600;color:#2a2824;letter-spacing:.5px}
+
+.header .brand span{font-weight:400;color:#5c5852}
+
+.header .stag{font-size:10px;letter-spacing:1px;padding:4px 12px;border-radius:20px;background:rgba(0,0,0,.08);color:#4a4844;display:flex;align-items:center;gap:6px;transform-origin:right center}
+
+.header .stag .dot{width:6px;height:6px;border-radius:50%;background:#5c5852}
+
+@keyframes breathe{0%{opacity:.45;box-shadow:0 0 0 0 rgba(100,160,100,.4)}35%{opacity:1;box-shadow:0 0 10px 4px rgba(100,160,100,.5)}65%{opacity:1;box-shadow:0 0 10px 4px rgba(100,160,100,.5)}100%{opacity:.45;box-shadow:0 0 0 0 rgba(100,160,100,.4)}}
+
+.stag.printing .dot{background:#64a064;animation:breathe 2s ease-in-out infinite}
+
+.stag.paused .dot{background:#a09050}
+
+.stag.error .dot{background:#a05050}
+
+.stag.complete .dot{background:#5060a0}
+
+
+
+/* Temp info area above photo */
+
+.temp-top{display:flex;justify-content:center;gap:32px;padding:8px 24px 14px}
+
+.temp-top .tt-item{text-align:center}
+
+.temp-top .tt-val{font-size:13px;font-weight:500;color:#1a1a1c}
+
+.temp-top .tt-lbl{font-size:10px;color:#4a4a4c;margin-top:2px;letter-spacing:1px;font-weight:700}
+
+.tt-item.active .tt-val{color:#c04020}
+
+
+
+/* Printer photo - blended into gradient, no separate bg */
+
+.photo-section{margin:0;padding:16px 0 20px;text-align:center}
+
+.photo-section img{height:auto;margin:0 auto;display:block}
+
+
+
+/* Nozzle temps below photo */
+
+.nozzle-row{display:flex;justify-content:center;gap:12px;padding:4px 0 8px}
+
+.nozzle-row .nz{text-align:center;line-height:1.3}
+
+.nozzle-row .nz .nv{font-size:13px;font-weight:600;color:#2a2824}
+
+.nozzle-row .nz .nl{font-size:8px;color:#787470;letter-spacing:.5px}
+
+.nz.active .nv{color:#a04030}.nz.active .nl{color:#804030}
+
+
+
+/* Swipe */
+
+.swipe-wrap{overflow:hidden;margin:0;position:relative}
+
+.swipe-track{display:flex;transition:transform .3s;width:300%}
+
+.swipe-panel{width:33.333%;flex-shrink:0}
+
+.swipe-panel .info-card{margin:0 16px;box-sizing:border-box}
+
+.swipe-dot{width:5px;height:5px;border-radius:50%;background:#333;transition:background .3s}
+
+.swipe-dot.active{background:#888}
+
+
+
+/* Bottom card */
+
+.info-card{margin:0 16px 24px;background:rgba(26,26,28,.95);border-radius:14px;padding:16px 18px;backdrop-filter:blur(10px)}
+
+.preview-row{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+
+.preview-thumb{width:90px;height:90px;border-radius:8px;background:#222228;flex-shrink:0;overflow:hidden;display:flex;align-items:center;justify-content:center}
+
+.preview-thumb img{width:100%;height:100%;object-fit:cover}
+
+.preview-thumb .no-img{font-size:9px;color:#444;text-align:center;line-height:1.3}
+
+.file-info{flex:1;min-width:0}
+
+.fname-wrap{overflow:hidden;white-space:nowrap;margin-bottom:4px}
+
+.fname-wrap .fname{font-size:15px;color:#e0e0e4;font-weight:600;display:inline-block;padding-right:40px}
+
+.fname-wrap .fname.scroll{animation:marq 8s linear infinite}
+
+@keyframes marq{0%{transform:translateX(0)}15%{transform:translateX(0)}45%{transform:translateX(calc(-100% + 280px))}55%{transform:translateX(calc(-100% + 280px))}85%{transform:translateX(0)}100%{transform:translateX(0)}}
+
+.file-info .layers{font-size:12px;color:#6c6c72}
+
+.file-info .layers b{color:#c0c0c6;font-weight:500}
+
+.progress-bar{height:4px;background:#2a2a30;border-radius:2px;margin-bottom:14px;overflow:hidden}
+
+.progress-bar .fill{height:100%;border-radius:2px;background:#5a5a62;transition:width .6s}
+
+.progress-bar .fill.active{background:#52b534}.progress-bar .fill.done{background:#52b534;box-shadow:0 0 8px rgba(82,181,52,.5)}
+
+.stats-row{display:flex;justify-content:space-between}
+
+.stats-row .stat{text-align:center;flex:1}
+
+.stats-row .stat .sv{font-size:16px;font-weight:600;color:#d0d0d6}
+
+.stats-row .stat .sl{font-size:11px;color:#606066;margin-top:3px;letter-spacing:1px}
+
+</style></head><body>
+
+<div class="panel">
+
+<div class="header">
+
+<div class="brand">Snapmaker <span>U1</span></div>
+
+<div class="stag" id="stag" style="transform:scale(1.25)"><span class="dot"></span><span id="stxt">--</span></div>
+
+</div>
+
+<div style="padding-top:30px" id="vpos">
+
+<div class="photo-section">
+
+<img src="/u1.png?v=5" alt="Snapmaker U1" id="u1img" style="width:420px">
+
+</div>
+
+<div class="temp-top">
+
+<div class="tt-item active" id="t0"><div class="tt-val">--</div><div class="tt-lbl">E1</div></div>
+
+<div class="tt-item" id="t1"><div class="tt-val">--</div><div class="tt-lbl">E2</div></div>
+
+<div class="tt-item" id="t2"><div class="tt-val">--</div><div class="tt-lbl">E3</div></div>
+
+<div class="tt-item" id="t3"><div class="tt-val">--</div><div class="tt-lbl">E4</div></div>
+
+<div class="tt-item"><div class="tt-val" id="btempv">--</div><div class="tt-lbl">热床</div></div>
+
+</div>
+
+<div class="swipe-wrap" id="swipeWrap"><div class="swipe-track" id="swipeTrack">
+
+<div class="swipe-panel" id="infoPanel">
+
+<div class="info-card" style="margin:0 16px">
+
+<div class="preview-row">
+
+<div class="preview-thumb" id="thumbBox"><img id="thumbImg" src="" style="display:none" onerror="this.style.display='none';document.getElementById('noImg').style.display='block'"><div class="no-img" id="noImg">预览</div></div>
+
+<div class="file-info"><div class="fname-wrap"><span class="fname" id="filename">--</span></div><div class="layers" id="layerinfo"></div></div>
+
+</div>
+
+<div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:2px"><span style="font-size:9px;color:#505056"></span><span style="font-size:11px;color:#a0a0a6;font-weight:500" id="pctlabel">--%</span></div>
+
+<div class="progress-bar"><div class="fill" id="pfill" style="width:0%"></div></div>
+
+<div class="stats-row">
+
+<div class="stat"><div class="sv" id="elapsed">--</div><div class="sl">已用</div></div>
+
+<div class="stat"><div class="sv" id="remain">--</div><div class="sl">剩余</div></div>
+
+<div class="stat"><div class="sv" id="complete">--</div><div class="sl">完成</div></div>
+
+</div>
+
+</div>
+
+</div>
+
+<div class="swipe-panel" id="camPanel">
+
+<div class="info-card" style="margin:0 16px;display:flex;align-items:center;justify-content:center;flex-direction:column;min-height:220px">
+
+<div id="camOff0" style="text-align:center">
+
+<div style="font-size:28px;margin-bottom:8px">📷</div>
+
+<button onclick="startCam(0)" style="background:#2a5a2a;color:#8cd48c;border:none;padding:10px 28px;border-radius:20px;font-size:14px;cursor:pointer">开启摄像头</button>
+
+</div>
+
+<div id="camOn0" style="display:none;text-align:center;width:100%">
+
+<img id="camImg0" style="width:100%;border-radius:8px" onerror="this.style.display='none';document.getElementById('camErr0').style.display='block'">
+
+<div id="camErr0" style="display:none;font-size:12px;color:#666">摄像头不可用</div>
+
+</div>
+
+</div>
+
+</div>
+
+<div class="swipe-panel" id="guiPanel">
+
+<div class="info-card" style="margin:0 16px;display:flex;align-items:center;justify-content:center;flex-direction:column;min-height:220px">
+
+<div id="camOff1" style="text-align:center">
+
+<div style="font-size:28px;margin-bottom:8px">🖥️</div>
+
+<button onclick="startCam(1)" style="background:#2a5a2a;color:#8cd48c;border:none;padding:10px 28px;border-radius:20px;font-size:14px;cursor:pointer">开启屏幕</button>
+
+</div>
+
+<div id="camOn1" style="display:none;text-align:center;width:100%">
+
+<img id="camImg1" style="width:100%;border-radius:8px" onerror="this.style.display='none';document.getElementById('camErr1').style.display='block'">
+
+<div id="camErr1" style="display:none;font-size:12px;color:#666">屏幕不可用</div>
+
+</div>
+
+</div>
+
+</div>
+
+</div></div>
+
+<div style="display:flex;justify-content:center;gap:6px;padding:6px 0">
+
+<div class="swipe-dot active" id="dot0"></div><div class="swipe-dot" id="dot1"></div><div class="swipe-dot" id="dot2"></div>
+
+</div>
+
+<div class="info-card" style="margin-top:12px" id="acecard1">
+
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+
+<div style="font-size:10px;color:#505056;letter-spacing:2px">ACE 2 PRO 1</div>
+
+<span style="display:inline-flex;align-items:center;gap:3px"><span id="dryinfo1" style="font-size:10px;color:#f0a030;display:none"></span><span class="sun-icon off" id="sun1" onclick="toggleDryer(0)" title="烘干">☀️</span></span>
+
+</div>
+
+<div class="ace-slots" id="aceslots1"></div>
+
+<div style="display:flex;justify-content:space-around;padding-top:10px;border-top:1px solid #222228;margin-top:10px">
+
+<div style="text-align:center"><div style="font-size:14px;font-weight:600;color:#d0d0d6" id="acetemp1">--°</div><div style="font-size:9px;color:#606066;margin-top:2px">温度</div></div>
+
+<div style="text-align:center"><div style="font-size:14px;font-weight:600;color:#d0d0d6" id="cavhum1">--%</div><div style="font-size:9px;color:#606066;margin-top:2px">湿度</div></div>
+
+</div>
+
+</div>
+
+<div class="info-card" style="margin-top:12px" id="acecard2" hidden>
+
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+
+<div style="font-size:10px;color:#505056;letter-spacing:2px">ACE 2 PRO 2</div>
+
+<span style="display:inline-flex;align-items:center;gap:3px"><span id="dryinfo2" style="font-size:10px;color:#f0a030;display:none"></span><span class="sun-icon off" id="sun2" onclick="toggleDryer(1)" title="烘干">☀️</span></span>
+
+</div>
+
+<div class="ace-slots" id="aceslots2"></div>
+
+<div style="display:flex;justify-content:space-around;padding-top:10px;border-top:1px solid #222228;margin-top:10px">
+
+<div style="text-align:center"><div style="font-size:14px;font-weight:600;color:#d0d0d6" id="acetemp2">--°</div><div style="font-size:9px;color:#606066;margin-top:2px">温度</div></div>
+
+<div style="text-align:center"><div style="font-size:14px;font-weight:600;color:#d0d0d6" id="cavhum2">--%</div><div style="font-size:9px;color:#606066;margin-top:2px">湿度</div></div>
+
+</div>
+
+</div>
+
+</div><!-- vpos -->
+
+</div>
+
+<style>
+
+.ace-slots{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+
+.ace-slot{display:flex;align-items:center;gap:8px;background:#1e1e22;border-radius:8px;padding:8px 10px}
+
+.ace-slot .slot-num{font-size:10px;color:#505056;width:16px}
+
+.ace-slot .slot-type{font-size:11px;color:#c0c0c6;flex:1}
+
+.ace-slot .slot-dot{width:10px;height:10px;border-radius:50%;border:1px solid #333;flex-shrink:0}
+
+.ace-slot .slot-gate{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+
+.ace-slot .slot-gate.open{background:#52b534;box-shadow:0 0 4px #52b534}
+
+.ace-slot .slot-gate.active{background:#52b534;box-shadow:0 0 6px rgba(100,160,100,.5);animation:breathe 2s ease-in-out infinite}
+
+.ace-slot .slot-gate.ready{background:#2a5a2a}
+
+.ace-slot .slot-gate.closed{background:#333}.ace-slot .slot-gate.loading{background:#c09030;box-shadow:0 0 4px rgba(192,144,48,.5);animation:breathe 2s ease-in-out infinite}.ace-slot .slot-status{font-size:9px;color:#666;margin-left:4px;white-space:nowrap}
+
+@keyframes breatheDot{0%{transform:scale(1);opacity:.75}20%{transform:scale(1.15);opacity:.9}40%{transform:scale(1.3);opacity:1}60%{transform:scale(1.3);opacity:1}80%{transform:scale(1.15);opacity:.9}100%{transform:scale(1);opacity:.75}}
+
+@keyframes sunPulse{0%{opacity:.55;filter:drop-shadow(0 0 2px #f0a030)}35%{opacity:1;filter:drop-shadow(0 0 10px #f0a030)}65%{opacity:1;filter:drop-shadow(0 0 10px #f0a030)}100%{opacity:.55;filter:drop-shadow(0 0 2px #f0a030)}}
+
+.sun-icon{font-size:14px;cursor:pointer;user-select:none;display:inline-block}
+
+.sun-icon.off{opacity:.6;color:#888}
+
+.sun-icon.on{animation:sunPulse 2s ease-in-out infinite;color:#f0a030}
+
+
+
+/* Popup */
+
+.popup-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.6);z-index:99;display:none;justify-content:center;align-items:center}
+
+.popup-overlay.show{display:flex}
+
+.popup-box{background:#1e1e24;border-radius:14px;padding:20px 24px;min-width:240px;text-align:center;box-shadow:0 8px 32px rgba(0,0,0,.5)}
+
+.popup-box .pop-title{font-size:13px;color:#c0c0c6;margin-bottom:16px}
+
+.popup-box .pop-btns{display:flex;gap:10px;justify-content:center}
+
+.popup-box .pop-btn{padding:10px 24px;border-radius:20px;border:none;font-size:13px;cursor:pointer;font-weight:500}
+
+.popup-box .pop-btn.load{background:#2a5a2a;color:#8cd48c}
+
+.popup-box .pop-btn.load.done{background:#222;color:#555;pointer-events:none}
+
+.popup-box .pop-btn.unload{background:#5a2a2a;color:#d48c8c}
+
+.popup-box .pop-btn.cancel{background:#333;color:#888}
+
+</style>
+
+<div class="popup-overlay" id="popup" onclick="this.classList.remove('show')">
+
+<div class="popup-box" onclick="event.stopPropagation()">
+
+<div class="pop-title" id="poptitle">T1 - PLA Matte</div>
+
+<div class="pop-btns">
+
+<button class="pop-btn load" id="popload" onclick="popAction('load')">进料</button>
+
+<button class="pop-btn unload" id="popunload" onclick="popAction('unload')">退料</button>
+
+<button class="pop-btn cancel" onclick="this.closest('.popup-overlay').classList.remove('show')">取消</button>
+
+</div>
+
+</div>
+
+</div>
+
+<div class="popup-overlay" id="drypopup" onclick="this.classList.remove('show')">
+
+<div class="popup-box" onclick="event.stopPropagation()">
+
+<div class="pop-title" id="drytitle">烘干设置 - ACE 1</div>
+
+<div style="margin:12px 0">
+
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+
+<span style="font-size:11px;color:#888">目标温度</span>
+
+<span style="font-size:13px;color:#c0c0c6"><input type="number" id="drytemp" value="55" min="30" max="70" style="width:50px;background:#222;color:#c0c0c6;border:1px solid #333;border-radius:4px;text-align:center;font-size:13px;padding:2px"> °C</span>
+
+</div>
+
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+
+<span style="font-size:11px;color:#888">烘干时长</span>
+
+<span style="font-size:13px;color:#c0c0c6"><input type="number" id="drydur" value="4" min="1" max="24" style="width:50px;background:#222;color:#c0c0c6;border:1px solid #333;border-radius:4px;text-align:center;font-size:13px;padding:2px"> h</span>
+
+</div>
+
+</div>
+
+<div class="pop-btns" style="margin-top:12px">
+
+<button class="pop-btn load" onclick="startDryer()">开始烘干</button>
+
+<button class="pop-btn unload" onclick="stopDryer()">停止</button>
+
+<button class="pop-btn cancel" onclick="document.getElementById('drypopup').classList.remove('show')">取消</button>
+
+</div>
+
+</div>
+
+</div>
+
+<script>
